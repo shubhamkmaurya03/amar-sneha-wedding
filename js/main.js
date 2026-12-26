@@ -16,7 +16,8 @@
     gate.classList.add('done');
     main.inert = false;
     body.classList.remove('locked');
-    if (!calm) { startPetals(); autoScroll(); }
+    if (!calm) startPetals();
+    autoScroll();
     setTimeout(function () { gate.remove(); }, 1000);
   }
   $('#openBtn').addEventListener('click', function () {
@@ -179,29 +180,46 @@
     });
   }
 
-  // ---- slow auto scroll: waits while the guest touches or scrolls, ends at the footer ----
+  // ---- slow auto scroll: waits while the guest touches or scrolls, ends at the footer.
+  // It also runs with "reduce motion" on, because battery saver turns that on for many
+  // phones; the button beside the music stops and starts it. ----
   function autoScroll() {
-    var wait = performance.now() + 3000, held = false, pos = scrollY, seen = scrollY, last = 0;
-    function rest() { wait = performance.now() + 5000; }
+    var btn = $('#scrollBtn'), on = false, wait = 0, held = false, pos = 0, seen = 0, last = 0;
+    function atEnd() { return scrollY + innerHeight >= document.documentElement.scrollHeight - 2; }
+    function rest() { wait = performance.now() + 4000; }
+    function set(v) {
+      btn.setAttribute('aria-pressed', v);
+      btn.setAttribute('aria-label', v ? 'Pause auto scroll' : 'Start auto scroll');
+      if (v && !on) requestAnimationFrame(step);
+      on = v;
+    }
+    function step(t) {
+      if (!on) return;
+      var dt = Math.min(Math.max(t - last, 0) / 1000, 0.1), y = scrollY; last = t;
+      if (held || lb.open || t < wait) {
+        if (Math.abs(y - seen) > 1) wait = Math.max(wait, t + 2000); // the page is still gliding after a swipe
+        pos = seen = y;
+      } else {
+        if (atEnd()) { on = false; set(false); return; }
+        if (Math.abs(y - pos) > 3) pos = y;
+        pos += innerHeight / 14 * dt; // one screen in about 14 seconds
+        scrollTo(0, pos); seen = scrollY;
+      }
+      requestAnimationFrame(step);
+    }
     ['wheel', 'keydown', 'pointerdown', 'touchmove'].forEach(function (e) { addEventListener(e, rest, { passive: true }); });
     addEventListener('touchstart', function () { held = true; rest(); }, { passive: true });
     ['touchend', 'touchcancel'].forEach(function (e) {
       addEventListener(e, function (ev) { held = ev.touches.length > 0; rest(); }, { passive: true });
     });
-    function step(t) {
-      var dt = Math.min((t - last) / 1000, 0.05), y = scrollY; last = t;
-      if (held || lb.open || t < wait) {
-        if (Math.abs(y - seen) > 1) wait = Math.max(wait, t + 2500); // the page is still gliding after a swipe
-        pos = seen = y;
-      } else {
-        if (y + innerHeight >= document.documentElement.scrollHeight - 2) return;
-        if (Math.abs(y - pos) > 3) pos = y;
-        pos += innerHeight / 15 * dt; // one screen in about 15 seconds
-        scrollTo(0, pos); seen = scrollY;
-      }
-      requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
+    btn.addEventListener('click', function () {
+      if (on) { set(false); return; }
+      if (atEnd()) scrollTo(0, 0);
+      pos = seen = scrollY; held = false; wait = 0; set(true);
+    });
+    btn.hidden = false;
+    wait = performance.now() + 1500;
+    set(true);
   }
 
   // ---- falling petals (one canvas) ----

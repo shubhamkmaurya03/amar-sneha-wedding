@@ -18,7 +18,7 @@
 <link rel="icon" href="images/favicon.svg?v=5bc6be00" type="image/svg+xml">
 <link rel="preload" href="fonts/allura.woff2?v=9ff52664" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cormorant-infant-600.woff2?v=cf70de6f" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=e358a3a7">
+<link rel="stylesheet" href="css/style.css?v=ae6cae70">
 <noscript><style>.gate{display:none}.rise{opacity:1!important;transform:none!important}.countdown,.music{display:none!important}</style></noscript>
 </head>
 <body>
@@ -48,6 +48,9 @@
 <audio id="music" loop preload="none" src="media/Kudmayi.mp3?v=e0fdee2e"></audio>
 <button class="music" id="musicBtn" aria-label="Pause music" aria-pressed="true" hidden>
   <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+</button>
+<button class="music scroller" id="scrollBtn" aria-label="Pause auto scroll" aria-pressed="true" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M5 6l7 6 7-6M5 13l7 6 7-6"/><path class="stop" d="M8.500 5v14M15.500 5v14"/></svg>
 </button>
 
 <main id="main">
@@ -156,6 +159,6 @@
   <button class="lb lb-close" aria-label="Close gallery">×</button>
 </dialog>
 
-<script src="js/main.js?v=56c54b4e"></script>
+<script src="js/main.js?v=47d07b59"></script>
 </body>
 </html>
