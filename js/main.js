@@ -10,7 +10,7 @@
   body.classList.add('locked');
   main.inert = true;
   window.scrollTo(0, 0);
-  if (!calm) film.src = 'media/gate-' + (tall ? 'tall' : 'wide') + '.mp4';
+  if (!calm) film.src = (tall ? 'media/gate-tall.mp4?v=1bd4858e' : 'media/gate-wide.mp4?v=e89db7f0');
   function enter() {
     if (gate.classList.contains('done')) return;
     gate.classList.add('done');
