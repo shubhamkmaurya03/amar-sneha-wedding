@@ -81,14 +81,15 @@
   // ---- 3D ring of photos ----
   var ring = $('#ring'), cards = [].slice.call(ring.children), n = cards.length, cur = 0, auto = null, px = null, moved = false;
   function place() {
-    var w = Math.min(innerWidth, 1500), step = innerWidth < 821 ? w * 0.62 : w * 0.34;
+    var small = innerWidth < 641, w = Math.min(innerWidth, 1500), step = small ? cards[0].offsetWidth * 0.98 : w * 0.34;
     cards.forEach(function (c, i) {
       var d = ((i - cur) % n + n) % n; if (d > n / 2) d -= n;
       var a = Math.abs(d), s = d < 0 ? -1 : 1;
       c.style.transform = 'translate(-50%,-50%) translateX(' + (s * step * (a ? 0.35 + a * 0.75 : 0)).toFixed(0) + 'px) translateZ(' + (a ? -120 - 190 * a : 40) + 'px) rotateY(' + (a ? -s * (34 + a * 8) : 0) + 'deg)';
       c.style.zIndex = 10 - a;
       c.style.opacity = a > 2 ? 0 : 1;
-      c.style.filter = a ? 'brightness(' + (0.82 - a * 0.16) + ')' : 'none';
+      c.style.filter = a && !small ? 'brightness(' + (0.82 - a * 0.16) + ')' : 'none';
+      c.querySelector('img').style.opacity = small && a ? 0.6 : ''; // cheaper than a filter on phones
       c.classList.toggle('front', !a);
       c.tabIndex = a ? -1 : 0;
       c.setAttribute('aria-hidden', a ? 'true' : 'false');
@@ -100,6 +101,14 @@
   ring.classList.add('three');
   place();
   addEventListener('resize', place);
+  // Safari does not lazy-load photos waiting at the side of the ring: fetch all as the gallery comes near
+  function loadRing() { ring.querySelectorAll('img').forEach(function (i) { i.loading = 'eager'; }); }
+  if ('IntersectionObserver' in window) {
+    var near = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { loadRing(); near.disconnect(); }
+    }, { rootMargin: '1500px 0px' });
+    near.observe(ring);
+  } else { loadRing(); }
   $('#ringPrev').addEventListener('click', function () { stopAuto(); turn(-1); });
   $('#ringNext').addEventListener('click', function () { stopAuto(); turn(1); });
   ring.addEventListener('dragstart', function (e) { e.preventDefault(); });
@@ -175,7 +184,7 @@
     var c = $('#petals'), g = c.getContext('2d'), W, H, last = 0;
     var tones = ['#d4af37', '#fadd80', '#a81c1c', '#c0392b'];
     function size() {
-      var d = Math.min(devicePixelRatio || 1, 2);
+      var d = Math.min(devicePixelRatio || 1, innerWidth < 641 ? 1.5 : 2);
       W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
     }
     function make(top) {
@@ -184,7 +193,7 @@
         c: tones[Math.floor(Math.random() * tones.length)] };
     }
     size(); addEventListener('resize', size);
-    var list = [], n = innerWidth < 700 ? 14 : 26;
+    var list = [], few = Math.min(innerWidth, innerHeight) < 641, n = few ? 9 : 26;
     for (var i = 0; i < n; i++) list.push(make(false));
     function frame(t) {
       var dt = Math.min((t - last) / 1000, 0.05); last = t;
@@ -193,7 +202,7 @@
         p.y += p.v * dt; p.s += dt; p.a += p.w * dt; p.x += Math.sin(p.s) * 16 * dt;
         if (p.y > H + 20) { list[i] = make(true); return; }
         g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, 0.55 + 0.4 * Math.sin(p.s * 1.3));
-        g.globalAlpha = 0.7; g.fillStyle = p.c; g.beginPath();
+        g.globalAlpha = few ? 0.5 : 0.7; g.fillStyle = p.c; g.beginPath();
         g.moveTo(0, -p.r); g.bezierCurveTo(p.r * 1.1, -p.r * 0.6, p.r * 0.8, p.r, 0, p.r);
         g.bezierCurveTo(-p.r * 0.8, p.r, -p.r * 1.1, -p.r * 0.6, 0, -p.r); g.fill(); g.restore();
       });
