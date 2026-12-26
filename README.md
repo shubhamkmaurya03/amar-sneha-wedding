@@ -8,6 +8,6 @@ Live: https://shubhamkmaurya03.github.io/amar-sneha-wedding/
 - Calendar file: `wedding.ics` (times are in UTC, IST minus 5:30)
 - Countdown date: `js/main.js`
 - Colours and fonts: the top of `css/style.css`
-- Palace drawings: `images/*.svg`
+- Temple pictures: `images/*.webp`; opening film: `media/gate-wide.mp4` and `media/gate-tall.mp4`
 
 To preview locally: `python3 -m http.server`, then open http://localhost:8000

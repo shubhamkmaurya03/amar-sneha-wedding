@@ -5,19 +5,34 @@
   var body = document.body, gate = $('#gate'), main = $('#main');
   var music = $('#music'), musicBtn = $('#musicBtn');
 
-  // ---- palace gate ----
+  // ---- temple gate: play the opening film, then fade into the same view ----
+  var film = $('#film'), tall = matchMedia('(max-aspect-ratio:4/5)').matches;
   body.classList.add('locked');
   main.inert = true;
   window.scrollTo(0, 0);
-  $('#openBtn').addEventListener('click', function () {
-    gate.classList.add('open');
+  if (!calm) film.src = 'media/gate-' + (tall ? 'tall' : 'wide') + '.mp4';
+  function enter() {
+    if (gate.classList.contains('done')) return;
+    gate.classList.add('done');
     main.inert = false;
     body.classList.remove('locked');
+    if (!calm) startPetals();
+    setTimeout(function () { gate.remove(); }, 1000);
+  }
+  $('#openBtn').addEventListener('click', function () {
+    gate.classList.add('open');
     music.volume = 0.5;
     musicBtn.hidden = false;
     setMusic(true);
-    if (!calm) startPetals();
-    setTimeout(function () { gate.remove(); }, calm ? 100 : 3500);
+    if (calm) { enter(); return; }
+    film.addEventListener('playing', function () { gate.classList.add('playing'); });
+    film.addEventListener('ended', enter);
+    film.addEventListener('error', enter);
+    var p = film.play();
+    if (p) p.catch(enter);
+    // never leave a guest waiting on a slow connection
+    setTimeout(function () { if (!gate.classList.contains('playing')) enter(); }, 3500);
+    setTimeout(enter, 11000);
   }, { once: true });
 
   // ---- music ----
@@ -63,6 +78,46 @@
     rises.forEach(function (r) { r.classList.add('in'); });
   }
 
+  // ---- 3D ring of photos ----
+  var ring = $('#ring'), cards = [].slice.call(ring.children), n = cards.length, cur = 0, auto = null, px = null, moved = false;
+  function place() {
+    var w = Math.min(innerWidth, 1500), step = innerWidth < 821 ? w * 0.62 : w * 0.34;
+    cards.forEach(function (c, i) {
+      var d = ((i - cur) % n + n) % n; if (d > n / 2) d -= n;
+      var a = Math.abs(d), s = d < 0 ? -1 : 1;
+      c.style.transform = 'translate(-50%,-50%) translateX(' + (s * step * (a ? 0.35 + a * 0.75 : 0)).toFixed(0) + 'px) translateZ(' + (a ? -120 - 190 * a : 40) + 'px) rotateY(' + (a ? -s * (34 + a * 8) : 0) + 'deg)';
+      c.style.zIndex = 10 - a;
+      c.style.opacity = a > 2 ? 0 : 1;
+      c.style.filter = a ? 'brightness(' + (0.82 - a * 0.16) + ')' : 'none';
+      c.classList.toggle('front', !a);
+      c.tabIndex = a ? -1 : 0;
+      c.setAttribute('aria-hidden', a ? 'true' : 'false');
+    });
+    $('#ringCount').textContent = (cur + 1) + ' / ' + n;
+  }
+  function turn(k) { cur = ((cur + k) % n + n) % n; place(); }
+  function stopAuto() { clearInterval(auto); auto = 0; }
+  ring.classList.add('three');
+  place();
+  addEventListener('resize', place);
+  $('#ringPrev').addEventListener('click', function () { stopAuto(); turn(-1); });
+  $('#ringNext').addEventListener('click', function () { stopAuto(); turn(1); });
+  ring.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  ring.addEventListener('pointerdown', function (e) { px = e.clientX; moved = false; });
+  addEventListener('pointerup', function (e) {
+    if (px === null) return;
+    var dx = e.clientX - px; px = null;
+    if (Math.abs(dx) > 40) { moved = true; stopAuto(); turn(dx < 0 ? 1 : -1); }
+  });
+  addEventListener('pointercancel', function () { px = null; });
+  if (!calm && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      if (auto === 0) return;
+      clearInterval(auto); auto = null;
+      if (es[0].isIntersecting) auto = setInterval(function () { if (!lb.open) turn(1); }, 4200);
+    }, { threshold: 0.35 }).observe(ring);
+  }
+
   // ---- timeline line follows the scroll ----
   var tl = $('#timeline'), queued = false;
   function draw() {
@@ -80,7 +135,7 @@
   draw();
 
   // ---- lightbox ----
-  var links = [].slice.call(document.querySelectorAll('#wall a'));
+  var links = [].slice.call(cards);
   var lb = $('#lightbox'), img = $('#lbImg'), count = $('#lbCount'), at = 0, x0 = null;
   function show(i) {
     at = (i + links.length) % links.length;
@@ -91,7 +146,11 @@
   if (lb.showModal) {
     links.forEach(function (a, i) {
       a.addEventListener('click', function (e) {
-        e.preventDefault(); show(i); lb.showModal(); body.classList.add('locked');
+        e.preventDefault();
+        if (moved) { moved = false; return; }
+        stopAuto();
+        if (i !== cur) { cur = i; place(); return; }
+        show(i); lb.showModal(); body.classList.add('locked');
       });
     });
     lb.addEventListener('close', function () { body.classList.remove('locked'); });
