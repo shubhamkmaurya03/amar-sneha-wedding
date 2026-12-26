@@ -2,22 +2,22 @@
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var body = document.body, curtain = $('#curtain'), main = $('#main');
+  var body = document.body, gate = $('#gate'), main = $('#main');
   var music = $('#music'), musicBtn = $('#musicBtn');
 
-  // ---- curtain ----
+  // ---- palace gate ----
   body.classList.add('locked');
   main.inert = true;
   window.scrollTo(0, 0);
   $('#openBtn').addEventListener('click', function () {
-    curtain.classList.add('open');
+    gate.classList.add('open');
     main.inert = false;
     body.classList.remove('locked');
     music.volume = 0.5;
     musicBtn.hidden = false;
     setMusic(true);
     if (!calm) startPetals();
-    setTimeout(function () { curtain.remove(); }, calm ? 100 : 2800);
+    setTimeout(function () { gate.remove(); }, calm ? 100 : 3500);
   }, { once: true });
 
   // ---- music ----
@@ -80,7 +80,7 @@
   draw();
 
   // ---- lightbox ----
-  var links = [].slice.call(document.querySelectorAll('#mosaic a'));
+  var links = [].slice.call(document.querySelectorAll('#wall a'));
   var lb = $('#lightbox'), img = $('#lbImg'), count = $('#lbCount'), at = 0, x0 = null;
   function show(i) {
     at = (i + links.length) % links.length;
